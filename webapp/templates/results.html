@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}image_google — Results{% endblock %}
+
+{% block content %}
+<div class="results-page">
+
+  <div class="query-panel">
+    <div class="query-img-wrap">
+      <p class="label">Query image</p>
+      <img src="{{ query_img_url }}" alt="query">
+      {% if region %}
+      <p class="hint">Region: {{ region }}</p>
+      {% endif %}
+    </div>
+
+    {% if cluster_members_imgs %}
+    <div class="cluster-panel">
+      <p class="label">Cluster {{ query_cluster_id }} context</p>
+      <div class="cluster-strip">
+        {% for path in cluster_members_imgs %}
+        <img src="/images/{{ path.split('/')[-1] }}" alt="cluster member" title="cluster {{ query_cluster_id }}">
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="meta">
+      <span class="badge">{{ method.replace('_', ' ').title() }}</span>
+      <span>{{ results|length }} results</span>
+      <a href="/" class="back-link">New search</a>
+    </div>
+  </div>
+
+  <div class="results-grid">
+    {% for r in results %}
+    <div class="result-card">
+      <img src="/images/{{ r.path.split('/')[-1] }}" alt="result {{ r.rank + 1 }}" loading="lazy">
+      <div class="card-meta">
+        <span class="rank">#{{ r.rank + 1 }}</span>
+        <span class="score" title="similarity score">{{ "%.3f"|format(r.score) }}</span>
+        <span class="cluster-badge">cluster {{ r.cluster_id }}</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+</div>
+{% endblock %}

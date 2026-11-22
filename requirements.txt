@@ -1,0 +1,14 @@
+flask>=3.0
+numpy>=1.26
+pillow>=10
+scikit-learn>=1.4
+scipy
+faiss-cpu
+opencv-python-headless
+torch>=2.0
+torchvision
+transformers
+sentence-transformers
+timm
+tqdm
+requests
