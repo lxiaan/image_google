@@ -12,7 +12,15 @@ ImageGoogle retrieves visually similar images from an image database using three
 
 ## Dataset
 
-Caltech-101, with an initial 300-image subset for testing.
+This project uses the **Caltech-101** image dataset, which contains 9,000+ images across 101 object categories and a background category.
+
+- **Dataset:** Caltech-101
+- **Source:** California Institute of Technology
+- **Official Website:** https://data.caltech.edu/records/mzrjq-6wc02
+- **Current Experiment:** 300 sampled images
+- **Dataset Access:** Downloaded using `torchvision.datasets.Caltech101`
+
+The dataset is not included in this repository. Users can download it from the official source or prepare it using `src/prepare_dataset.py`.
 
 ## Installation
 
