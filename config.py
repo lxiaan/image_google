@@ -10,7 +10,7 @@ INDEX_DIR      = os.path.join(BASE_DIR, "indexes")
 IMG_SIZE       = (256, 256)
 CROP_SIZE      = (224, 224)
 
-DINO_MODEL     = "dinov2_vits14"
+DINO_MODEL     = "facebook/dinov2-small"
 DINO_DIM       = 384
 DINO_BATCH     = 64
 

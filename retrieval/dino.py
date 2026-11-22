@@ -6,15 +6,12 @@ from typing import List, Optional, Tuple
 import faiss
 import numpy as np
 import torch
-import torchvision.transforms as T
 from PIL import Image
+from transformers import AutoImageProcessor, AutoModel
 
 import config
 from indexing.cluster_indexer import ClusterIndexer
 from retrieval.base import BaseRetriever, RetrievalResult
-
-_MEAN = [0.485, 0.456, 0.406]
-_STD  = [0.229, 0.224, 0.225]
 
 
 class DINOv2Retriever(BaseRetriever):
@@ -22,16 +19,11 @@ class DINOv2Retriever(BaseRetriever):
 
     def __init__(self):
         self.model = None
+        self.processor = None
         self.index = None
         self.meta = None
         self.cluster_payload = None
         self.metadata = None
-        self.transform = T.Compose([
-            T.Resize(256),
-            T.CenterCrop(config.CROP_SIZE),
-            T.ToTensor(),
-            T.Normalize(_MEAN, _STD),
-        ])
 
     def load(self) -> None:
         with open(config.METADATA_PATH) as f:
@@ -45,16 +37,16 @@ class DINOv2Retriever(BaseRetriever):
         self.cluster_payload = ci.load()
 
         print("Loading DINOv2-small …")
-        self.model = torch.hub.load("facebookresearch/dinov2", config.DINO_MODEL)
-        self.model.eval()
+        self.processor = AutoImageProcessor.from_pretrained(config.DINO_MODEL)
+        self.model = AutoModel.from_pretrained(config.DINO_MODEL)
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
-        self.model = self.model.to(self.device)
+        self.model = self.model.to(self.device).eval()
 
     def _embed(self, img: Image.Image) -> np.ndarray:
-        tensor = self.transform(img).unsqueeze(0).to(self.device)
+        inputs = self.processor(images=img, return_tensors="pt").to(self.device)
         with torch.no_grad():
-            feats = self.model.forward_features(tensor)
-            emb = feats["x_norm_clstoken"][0].cpu().numpy().astype(np.float32)
+            outputs = self.model(**inputs)
+            emb = outputs.last_hidden_state[0, 0].cpu().numpy().astype(np.float32)
         norm = np.linalg.norm(emb)
         return emb / (norm + 1e-8)
 

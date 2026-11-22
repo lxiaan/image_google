@@ -5,25 +5,17 @@ import pickle
 import faiss
 import numpy as np
 import torch
-import torchvision.transforms as T
 from PIL import Image
 from tqdm import tqdm
+from transformers import AutoImageProcessor, AutoModel
 
 import config
-
-_MEAN = [0.485, 0.456, 0.406]
-_STD  = [0.229, 0.224, 0.225]
 
 
 class DINOv2Indexer:
     def __init__(self):
         self.model = None
-        self.transform = T.Compose([
-            T.Resize(256),
-            T.CenterCrop(config.CROP_SIZE),
-            T.ToTensor(),
-            T.Normalize(_MEAN, _STD),
-        ])
+        self.processor = None
         self._index_path = os.path.join(config.INDEX_DIR, "faiss_dino.index")
         self._meta_path  = os.path.join(config.INDEX_DIR, "faiss_dino.meta.pkl")
 
@@ -31,25 +23,26 @@ class DINOv2Indexer:
         if self.model is not None:
             return
         print("Loading DINOv2-small …")
-        self.model = torch.hub.load("facebookresearch/dinov2", config.DINO_MODEL)
-        self.model.eval()
+        self.processor = AutoImageProcessor.from_pretrained(config.DINO_MODEL)
+        self.model = AutoModel.from_pretrained(config.DINO_MODEL)
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
         self.model = self.model.to(self.device)
+        self.model.eval()
 
     def extract_batch(self, img_paths: list) -> np.ndarray:
         self._load_model()
-        tensors = []
+        images = []
         for p in img_paths:
             try:
-                img = Image.open(p).convert("RGB")
-                tensors.append(self.transform(img))
+                images.append(Image.open(p).convert("RGB"))
             except Exception:
-                tensors.append(torch.zeros(3, *config.CROP_SIZE))
-        batch = torch.stack(tensors).to(self.device)
+                images.append(Image.new("RGB", config.CROP_SIZE))
+        inputs = self.processor(images=images, return_tensors="pt").to(self.device)
         with torch.no_grad():
-            feats = self.model.forward_features(batch)
-            # CLS token is first token
-            emb = feats["x_norm_clstoken"]  # (B, 384)
+            outputs = self.model(**inputs)
+            # CLS token
+            emb = outputs.last_hidden_state[:, 0, :]
+            emb = torch.nn.functional.normalize(emb, p=2, dim=1)
         return emb.cpu().numpy().astype(np.float32)
 
     def build(self, metadata: dict) -> None:
