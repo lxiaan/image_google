@@ -1,0 +1,10 @@
+﻿data/
+features/
+results/
+__pycache__/
+*.pyc
+*.pth
+*.pt
+*.safetensors
+.venv/
+.env
