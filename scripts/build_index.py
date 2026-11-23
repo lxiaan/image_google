@@ -51,23 +51,14 @@ def main():
         else:
             print("Cluster index already built, skipping")
 
-    # --- Global color histogram ---
-    if "color_global" in methods:
-        from indexing.color_global_indexer import ColorGlobalIndexer
-        idx = ColorGlobalIndexer()
+    # --- Color histograms (global + block, via Jason's extract_features.py) ---
+    if "color_global" in methods or "color_block" in methods:
+        from indexing.color_indexer import ColorIndexer
+        idx = ColorIndexer()
         if args.force or not idx.already_built():
             idx.build(metadata)
         else:
-            print("Global color index already built, skipping")
-
-    # --- Block color histogram ---
-    if "color_block" in methods:
-        from indexing.color_block_indexer import ColorBlockIndexer
-        idx = ColorBlockIndexer()
-        if args.force or not idx.already_built():
-            idx.build(metadata)
-        else:
-            print("Block color index already built, skipping")
+            print("Color histogram indexes already built, skipping")
 
     # --- RAG descriptions ---
     if "rag" in methods:

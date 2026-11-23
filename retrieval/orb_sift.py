@@ -33,9 +33,8 @@ class ORBSIFTRetriever(BaseRetriever):
         with open(os.path.join(config.INDEX_DIR, "clusters_kmeans.pkl"), "rb") as f:
             self.cluster_payload = pickle.load(f)
 
-        # lazy import to avoid circular dep
-        from retrieval.color_global import ColorGlobalRetriever
-        self._color_retriever = ColorGlobalRetriever()
+        from retrieval.color_histogram import ColorHistogramRetriever
+        self._color_retriever = ColorHistogramRetriever(mode="global")
         self._color_retriever.load()
 
     def _extract(self, img) -> np.ndarray:

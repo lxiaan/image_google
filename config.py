@@ -12,7 +12,7 @@ CROP_SIZE      = (224, 224)
 
 DINO_MODEL     = "facebook/dinov2-small"
 DINO_DIM       = 384
-DINO_BATCH     = 64
+DINO_BATCH     = 16
 
 BOVW_K         = 1000
 BOVW_MAX_SIFT  = 500

@@ -5,10 +5,11 @@ from typing import List, Optional, Tuple
 @dataclass
 class RetrievalResult:
     img_id: int
-    score: float          # higher = more similar, normalized to [0, 1]
+    score: float          # higher = more similar
     path: str             # relative path from project root
     cluster_id: int
     rank: int
+    localization: Optional[list] = None  # [[x,y]×4] normalized [0,1] in DB image coords
 
 
 class BaseRetriever:

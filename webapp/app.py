@@ -31,12 +31,12 @@ def create_app() -> Flask:
 
     print("Loading retrievers …")
     if os.path.exists(os.path.join(index_dir, "color_global.pkl")):
-        from retrieval.color_global import ColorGlobalRetriever
-        _try_load("color_global", ColorGlobalRetriever)
+        from retrieval.color_histogram import ColorHistogramRetriever
+        _try_load("color_global", ColorHistogramRetriever, "global")
 
     if os.path.exists(os.path.join(index_dir, "color_block.pkl")):
-        from retrieval.color_block import ColorBlockRetriever
-        _try_load("color_block", ColorBlockRetriever)
+        from retrieval.color_histogram import ColorHistogramRetriever
+        _try_load("color_block", ColorHistogramRetriever, "block")
 
     if os.path.exists(os.path.join(index_dir, "rag_descriptions.pkl")):
         from retrieval.rag import RAGRetriever
@@ -46,6 +46,8 @@ def create_app() -> Flask:
         from retrieval.orb_sift import ORBSIFTRetriever
         _try_load("orb",  ORBSIFTRetriever, "orb")
         _try_load("sift", ORBSIFTRetriever, "sift")
+        from retrieval.region_sift import RegionSIFTRetriever
+        _try_load("region_sift", RegionSIFTRetriever)
 
     if os.path.exists(os.path.join(index_dir, "faiss_dino.index")):
         from retrieval.dino import DINOv2Retriever

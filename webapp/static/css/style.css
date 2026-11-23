@@ -97,7 +97,13 @@ button[type=submit]:hover { background: #4f46e5; }
   overflow: hidden;
   box-shadow: 0 1px 3px rgba(0,0,0,.08);
 }
-.result-card img { width: 100%; height: 160px; object-fit: cover; display: block; }
+.result-img-wrap { position: relative; aspect-ratio: 1 / 1; }
+.result-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.localization {
+  position: absolute; top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+}
 .card-meta { padding: 8px 10px; display: flex; align-items: center; gap: 8px; font-size: .8rem; }
 .rank { font-weight: 700; color: #71717a; }
 .score { margin-left: auto; color: #3f3f46; }

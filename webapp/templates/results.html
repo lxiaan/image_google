@@ -34,10 +34,21 @@
   <div class="results-grid">
     {% for r in results %}
     <div class="result-card">
-      <img src="/images/{{ r.path.split('/')[-1] }}" alt="result {{ r.rank + 1 }}" loading="lazy">
+      <div class="result-img-wrap">
+        <img src="/images/{{ r.path.split('/')[-1] }}" alt="result {{ r.rank + 1 }}" loading="lazy">
+        {% if r.localization %}
+        <svg class="localization" viewBox="0 0 1 1" preserveAspectRatio="none">
+          <polygon points="{% for pt in r.localization %}{{ pt[0] }},{{ pt[1] }} {% endfor %}"
+                   fill="rgba(99,102,241,0.18)"
+                   stroke="#6366f1"
+                   stroke-width="0.012"
+                   vector-effect="non-scaling-stroke"/>
+        </svg>
+        {% endif %}
+      </div>
       <div class="card-meta">
         <span class="rank">#{{ r.rank + 1 }}</span>
-        <span class="score" title="similarity score">{{ "%.3f"|format(r.score) }}</span>
+        <span class="score" title="similarity score">{{ "%.1f"|format(r.score) }}</span>
         <span class="cluster-badge">cluster {{ r.cluster_id }}</span>
       </div>
     </div>
