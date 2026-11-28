@@ -98,7 +98,7 @@ def search():
         method=method,
         top_k=top_k,
         region=region,
-        query_img_url=url_for("serve_uploaded", filename=fname),
+        query_img_url=url_for("main.serve_uploaded", filename=fname),
         query_cluster_id=query_cluster_id,
         cluster_members_imgs=cluster_members_imgs,
         methods=list(retrievers.keys()),
