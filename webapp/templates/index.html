@@ -12,7 +12,7 @@
     <div class="drop-zone" id="drop-zone">
       <p>Drag & drop an image, or <label for="image-input" class="link">click to browse</label></p>
       <input type="file" id="image-input" name="image" accept="image/*" hidden>
-      <div id="preview-wrapper" style="display:none; position:relative;">
+      <div id="preview-wrapper" style="display:none; position:relative; width:fit-content; max-width:100%; margin:0 auto;">
         <img id="preview-img" src="" alt="preview">
         <canvas id="region-canvas" style="position:absolute;top:0;left:0;cursor:crosshair;display:none;"></canvas>
       </div>
@@ -28,7 +28,7 @@
     <div class="method-section">
       <label>Retrieval Method</label>
       <div class="method-grid">
-        {% for m in methods %}
+        {% for m in methods if m not in ('orb', 'sift') %}
         <label class="method-card">
           <input type="radio" name="method" value="{{ m }}" {% if loop.first %}checked{% endif %}
                  onchange="onMethodChange(this)">
@@ -43,7 +43,7 @@
 
       <div id="fusion-panel" style="display:none;">
         <p class="hint">Select methods to combine (at least 2):</p>
-        {% for m in methods %}
+        {% for m in methods if m not in ('orb', 'sift') %}
         <label><input type="checkbox" name="fusion_methods" value="{{ m }}"> {{ m.replace('_',' ').title() }}</label>
         {% endfor %}
       </div>
