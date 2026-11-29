@@ -23,7 +23,7 @@ class ORBSIFTRetriever(BaseRetriever):
         self.payload = None
         self.metadata = None
         self.cluster_payload = None
-        self._color_retriever = None
+        self._prefilter = None
 
     def load(self) -> None:
         with open(config.METADATA_PATH) as f:
@@ -33,9 +33,9 @@ class ORBSIFTRetriever(BaseRetriever):
         with open(os.path.join(config.INDEX_DIR, "clusters_kmeans.pkl"), "rb") as f:
             self.cluster_payload = pickle.load(f)
 
-        from retrieval.color_histogram import ColorHistogramRetriever
-        self._color_retriever = ColorHistogramRetriever(mode="global")
-        self._color_retriever.load()
+        from retrieval.vlad import VLADRetriever
+        self._prefilter = VLADRetriever()
+        self._prefilter.load()
 
     def _extract(self, img) -> np.ndarray:
         arr = np.array(img.convert("RGB"))[:, :, ::-1]
@@ -76,7 +76,7 @@ class ORBSIFTRetriever(BaseRetriever):
         q_desc = self._extract(img)
 
         # pre-filter: top-200 candidates by color similarity
-        candidates = self._color_retriever.query(query_img_path, top_k=200, region=region)
+        candidates = self._prefilter.query(query_img_path, top_k=200, region=region)
         candidate_ids = [r.img_id for r in candidates]
 
         db = self.payload[self.feature_type]

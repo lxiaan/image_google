@@ -32,7 +32,7 @@ class RegionSIFTRetriever(BaseRetriever):
         self.payload = None
         self.metadata = None
         self.cluster_payload = None
-        self._color_retriever = None
+        self._prefilter = None
 
     def load(self) -> None:
         with open(config.METADATA_PATH) as f:
@@ -42,9 +42,9 @@ class RegionSIFTRetriever(BaseRetriever):
         with open(os.path.join(config.INDEX_DIR, "clusters_kmeans.pkl"), "rb") as f:
             self.cluster_payload = pickle.load(f)
 
-        from retrieval.color_histogram import ColorHistogramRetriever
-        self._color_retriever = ColorHistogramRetriever(mode="global")
-        self._color_retriever.load()
+        from retrieval.vlad import VLADRetriever
+        self._prefilter = VLADRetriever()
+        self._prefilter.load()
 
     def _extract_sift(self, img):
         """img: PIL Image. Returns (kp_pts: (N,2) float32, desc: (N,128) float32)."""
@@ -101,8 +101,9 @@ class RegionSIFTRetriever(BaseRetriever):
         q_size = img.size  # (w, h)
         q_pts, q_desc = self._extract_sift(img)
 
-        # Pre-filter candidates by color (full image, since region color might be ambiguous)
-        cands = self._color_retriever.query(query_img_path, top_k=200, region=None)
+        # Pre-filter candidates via VLAD (captures texture/keypoint distribution,
+        # which is a better shortlist for SIFT matching than color histogram)
+        cands = self._prefilter.query(query_img_path, top_k=200, region=None)
         candidate_ids = [r.img_id for r in cands]
 
         db = self.payload["sift"]
