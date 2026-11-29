@@ -15,7 +15,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 import config
 
-ALL_METHODS = ["dino", "cluster", "color_global", "color_block", "rag", "orb"]
+ALL_METHODS = ["dino", "cluster", "color_global", "color_block", "rag", "orb", "vlad"]
 
 
 def main():
@@ -77,6 +77,15 @@ def main():
             idx.build(metadata)
         else:
             print("ORB/SIFT index already built, skipping")
+
+    # --- VLAD (depends on SIFT descriptors from orb index) ---
+    if "vlad" in methods:
+        from indexing.vlad_indexer import VLADIndexer
+        idx = VLADIndexer()
+        if args.force or not idx.already_built():
+            idx.build(metadata)
+        else:
+            print("VLAD index already built, skipping")
 
     print("\nAll done.")
 

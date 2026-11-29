@@ -21,6 +21,8 @@ COLOR_BINS     = 32
 COLOR_BLOCKS   = 4   # grid is COLOR_BLOCKS × COLOR_BLOCKS
 
 VLAD_K         = 64
+VLAD_DIM_FINAL = 256
+VLAD_SAMPLE_PER_IMG = 100  # SIFT descriptors sampled per image for center training
 
 FAISS_NLIST    = 100
 FAISS_NPROBE   = 10

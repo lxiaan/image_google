@@ -49,6 +49,10 @@ def create_app() -> Flask:
         from retrieval.region_sift import RegionSIFTRetriever
         _try_load("region_sift", RegionSIFTRetriever)
 
+    if os.path.exists(os.path.join(index_dir, "vlad.pkl")):
+        from retrieval.vlad import VLADRetriever
+        _try_load("vlad", VLADRetriever)
+
     if os.path.exists(os.path.join(index_dir, "faiss_dino.index")):
         from retrieval.dino import DINOv2Retriever
         _try_load("dino", DINOv2Retriever)
