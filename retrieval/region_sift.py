@@ -1,22 +1,7 @@
-"""
-Region-based image search using SIFT + RANSAC geometric verification.
-
-Given a cropped region of a query image, this finds database images containing
-that same visual content — even if it's small, off-center, or partially occluded.
-
-Core idea:
-  1. Extract SIFT descriptors from just the cropped query region
-  2. For each candidate DB image, match descriptors (Lowe ratio test)
-  3. Apply RANSAC homography — real object matches form a consistent transform,
-     noise matches are scattered and get rejected as outliers
-  4. Score = number of RANSAC inliers (geometrically consistent matches)
-  5. Return the homography so the frontend can localize *where* the object was found
-"""
 import json
 import os
 import pickle
 from concurrent.futures import ThreadPoolExecutor
-from typing import List, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -26,28 +11,23 @@ from retrieval.base import BaseRetriever, RetrievalResult
 
 
 class RegionSIFTRetriever(BaseRetriever):
-    name = "region_sift"
-
     def __init__(self):
         self.payload = None
         self.metadata = None
-        self.cluster_payload = None
         self._prefilter = None
 
-    def load(self) -> None:
+    def load(self):
         with open(config.METADATA_PATH) as f:
             self.metadata = json.load(f)
-        with open(os.path.join(config.INDEX_DIR, "orb_descriptors.pkl"), "rb") as f:
+        with open(os.path.join(config.INDEX_DIR, "sift_descriptors.pkl"), "rb") as f:
             self.payload = pickle.load(f)
-        with open(os.path.join(config.INDEX_DIR, "clusters_kmeans.pkl"), "rb") as f:
-            self.cluster_payload = pickle.load(f)
 
         from retrieval.vlad import VLADRetriever
         self._prefilter = VLADRetriever()
         self._prefilter.load()
 
     def _extract_sift(self, img):
-        """img: PIL Image. Returns (kp_pts: (N,2) float32, desc: (N,128) float32)."""
+        """img: PIL Image. Returns (kp_pts, desc)."""
         arr = np.array(img.convert("RGB"))[:, :, ::-1]
         gray = cv2.cvtColor(arr, cv2.COLOR_BGR2GRAY)
         sift = cv2.SIFT_create(nfeatures=500)
@@ -91,22 +71,16 @@ class RegionSIFTRetriever(BaseRetriever):
         db_w, db_h = config.IMG_SIZE
         return [[float(x) / db_w, float(y) / db_h] for x, y in warped]
 
-    def query(
-        self,
-        query_img_path: str,
-        top_k: int = config.TOP_K,
-        region: Optional[Tuple[int, int, int, int]] = None,
-    ) -> List[RetrievalResult]:
+    def query(self, query_img_path, top_k=config.TOP_K, region=None):
         img = self._crop(query_img_path, region)
-        q_size = img.size  # (w, h)
+        q_size = img.size
         q_pts, q_desc = self._extract_sift(img)
 
-        # Pre-filter candidates via VLAD (captures texture/keypoint distribution,
-        # which is a better shortlist for SIFT matching than color histogram)
+        # Pre-filter candidates via VLAD
         cands = self._prefilter.query(query_img_path, top_k=200, region=None)
         candidate_ids = [r.img_id for r in cands]
 
-        db = self.payload["sift"]
+        db = self.payload
 
         def score(img_id):
             entry = db.get(img_id, {})
@@ -125,14 +99,13 @@ class RegionSIFTRetriever(BaseRetriever):
         rows.sort(key=lambda t: -t[0])
         rows = rows[:top_k]
 
-        results = []
-        for rank, (inliers, img_id, poly) in enumerate(rows):
-            results.append(RetrievalResult(
+        return [
+            RetrievalResult(
                 img_id=img_id,
                 score=float(inliers),
                 path=self.metadata[str(img_id)]["path"],
-                cluster_id=self.cluster_payload["assignments"].get(img_id, -1),
                 rank=rank,
                 localization=poly,
-            ))
-        return results
+            )
+            for rank, (inliers, img_id, poly) in enumerate(rows)
+        ]

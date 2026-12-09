@@ -20,7 +20,7 @@
 
     <!-- Region toggle -->
     <label class="toggle-row">
-      <input type="checkbox" id="region-toggle"> Enable region selection (draw a box)
+      <input type="checkbox" id="region-toggle"> Region-based search
     </label>
     <input type="hidden" name="region" id="region-input">
 
@@ -28,7 +28,7 @@
     <div class="method-section">
       <label>Retrieval Method</label>
       <div class="method-grid">
-        {% for m in methods if m not in ('orb', 'sift') %}
+        {% for m in methods if m not in ('region_sift',) %}
         <label class="method-card">
           <input type="radio" name="method" value="{{ m }}" {% if loop.first %}checked{% endif %}
                  onchange="onMethodChange(this)">
@@ -43,7 +43,7 @@
 
       <div id="fusion-panel" style="display:none;">
         <p class="hint">Select methods to combine (at least 2):</p>
-        {% for m in methods if m not in ('orb', 'sift') %}
+        {% for m in methods if m not in ('region_sift',) %}
         <label><input type="checkbox" name="fusion_methods" value="{{ m }}"> {{ m.replace('_',' ').title() }}</label>
         {% endfor %}
       </div>
@@ -51,8 +51,8 @@
 
     <!-- Top-K -->
     <label>
-      Results: <strong id="topk-label">20</strong>
-      <input type="range" name="top_k" id="topk-slider" min="5" max="50" value="20" step="5"
+      Results: <strong id="topk-label">10</strong>
+      <input type="range" name="top_k" id="topk-slider" min="5" max="50" value="10" step="5"
              oninput="document.getElementById('topk-label').textContent=this.value">
     </label>
 

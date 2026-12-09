@@ -32,15 +32,24 @@ dropZone.addEventListener("drop", e => {
   }
 });
 
+function setMethodSectionDisabled(disabled) {
+  const section = document.querySelector(".method-section");
+  if (!section) return;
+  section.classList.toggle("disabled", disabled);
+  section.querySelectorAll("input").forEach(el => { el.disabled = disabled; });
+}
+
 regionToggle && regionToggle.addEventListener("change", () => {
   const canvas = document.getElementById("region-canvas");
   if (regionToggle.checked) {
     canvas.style.display = "block";
     if (window._regionSelector) window._regionSelector.enable();
+    setMethodSectionDisabled(true);
   } else {
     canvas.style.display = "none";
     document.getElementById("region-input").value = "";
     if (window._regionSelector) window._regionSelector.disable();
+    setMethodSectionDisabled(false);
   }
 });
 

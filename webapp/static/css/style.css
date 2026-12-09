@@ -31,7 +31,16 @@ main { max-width: 1100px; margin: 0 auto; padding: 32px 16px; }
 
 .toggle-row { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
 
-.method-section { margin-bottom: 20px; }
+.method-section { margin-bottom: 20px; transition: opacity .2s; }
+.method-section.disabled { opacity: .4; pointer-events: none; }
+.method-section.disabled::after {
+  content: "Disabled — region search uses SIFT + RANSAC";
+  display: block;
+  font-size: .78rem;
+  color: #71717a;
+  margin-top: 6px;
+  font-style: italic;
+}
 .method-section > label { font-weight: 600; display: block; margin-bottom: 8px; }
 .method-grid { display: flex; flex-wrap: wrap; gap: 8px; }
 .method-card { display: flex; align-items: center; gap: 6px; padding: 6px 14px;
@@ -107,4 +116,12 @@ button[type=submit]:hover { background: #4f46e5; }
 .card-meta { padding: 8px 10px; display: flex; align-items: center; gap: 8px; font-size: .8rem; }
 .rank { font-weight: 700; color: #71717a; }
 .score { margin-left: auto; color: #3f3f46; }
-.cluster-badge { font-size: .72rem; background: #f4f4f5; padding: 2px 7px; border-radius: 10px; }
+.card-filename {
+  font-size: .72rem;
+  color: #3f3f46;
+  padding: 0 10px 8px;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -8,7 +8,7 @@ from flask import Flask
 import config
 
 
-def create_app() -> Flask:
+def create_app():
     app = Flask(__name__)
     app.config["SECRET_KEY"] = "dev-secret-change-in-prod"
     app.config["UPLOAD_FOLDER"] = config.UPLOAD_FOLDER
@@ -38,14 +38,9 @@ def create_app() -> Flask:
         from retrieval.color_histogram import ColorHistogramRetriever
         _try_load("color_block", ColorHistogramRetriever, "block")
 
-    if os.path.exists(os.path.join(index_dir, "rag_descriptions.pkl")):
-        from retrieval.rag import RAGRetriever
-        _try_load("rag", RAGRetriever)
-
-    if os.path.exists(os.path.join(index_dir, "orb_descriptors.pkl")):
-        from retrieval.orb_sift import ORBSIFTRetriever
-        _try_load("orb",  ORBSIFTRetriever, "orb")
-        _try_load("sift", ORBSIFTRetriever, "sift")
+    if os.path.exists(os.path.join(index_dir, "sift_descriptors.pkl")):
+        from retrieval.sift import SIFTRetriever
+        _try_load("sift", SIFTRetriever)
         from retrieval.region_sift import RegionSIFTRetriever
         _try_load("region_sift", RegionSIFTRetriever)
 

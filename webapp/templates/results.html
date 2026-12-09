@@ -13,17 +13,6 @@
       {% endif %}
     </div>
 
-    {% if cluster_members_imgs %}
-    <div class="cluster-panel">
-      <p class="label">Cluster {{ query_cluster_id }} context</p>
-      <div class="cluster-strip">
-        {% for path in cluster_members_imgs %}
-        <img src="/images/{{ path.replace('\\', '/').split('/')[-1] }}" alt="cluster member" title="cluster {{ query_cluster_id }}">
-        {% endfor %}
-      </div>
-    </div>
-    {% endif %}
-
     <div class="meta">
       <span class="badge">{{ method.replace('_', ' ').title() }}</span>
       <span>{{ results|length }} results</span>
@@ -39,18 +28,18 @@
         {% if r.localization %}
         <svg class="localization" viewBox="0 0 1 1" preserveAspectRatio="none">
           <polygon points="{% for pt in r.localization %}{{ pt[0] }},{{ pt[1] }} {% endfor %}"
-                   fill="rgba(99,102,241,0.18)"
-                   stroke="#6366f1"
-                   stroke-width="0.012"
+                   fill="rgba(239,68,68,0.22)"
+                   stroke="#ef4444"
+                   stroke-width="0.02"
                    vector-effect="non-scaling-stroke"/>
         </svg>
         {% endif %}
       </div>
       <div class="card-meta">
         <span class="rank">#{{ r.rank + 1 }}</span>
-        <span class="score" title="similarity score">{{ "%.1f"|format(r.score) }}</span>
-        <span class="cluster-badge">cluster {{ r.cluster_id }}</span>
+        <span class="score" title="similarity score">{{ "%.2f"|format(r.score) }}</span>
       </div>
+      <div class="card-filename" title="{{ r.path.split('/')[-1] }}">{{ r.path.split('/')[-1] }}</div>
     </div>
     {% endfor %}
   </div>

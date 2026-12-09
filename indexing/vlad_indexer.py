@@ -1,15 +1,3 @@
-"""
-VLAD (Vector of Locally Aggregated Descriptors) — Jégou et al. 2010.
-
-For each image:
-  1. Assign every SIFT descriptor to its nearest of K cluster centers (visual words)
-  2. For each cluster, accumulate the sum of (descriptor - center) residuals
-  3. Flatten K blocks of 128-dim residuals into one K*128-dim vector
-  4. Intra-normalize each block (L2), then L2-normalize globally
-  5. PCA-reduce to VLAD_DIM_FINAL dim for fast retrieval + smaller storage
-
-Reuses the SIFT descriptors already stored in orb_descriptors.pkl.
-"""
 import os
 import pickle
 
@@ -22,7 +10,7 @@ from tqdm import tqdm
 import config
 
 
-def encode_vlad(descriptors: np.ndarray, centers: np.ndarray) -> np.ndarray:
+def encode_vlad(descriptors, centers):
     """
     descriptors: (M, 128) SIFT descriptors for one image
     centers:     (K, 128) visual-word centroids
@@ -61,16 +49,16 @@ class VLADIndexer:
     def __init__(self):
         self._path = os.path.join(config.INDEX_DIR, "vlad.pkl")
 
-    def build(self, metadata: dict) -> None:
+    def build(self, metadata):
         os.makedirs(config.INDEX_DIR, exist_ok=True)
 
-        sift_path = os.path.join(config.INDEX_DIR, "orb_descriptors.pkl")
+        sift_path = os.path.join(config.INDEX_DIR, "sift_descriptors.pkl")
         if not os.path.exists(sift_path):
             raise RuntimeError(
-                "VLAD depends on orb_descriptors.pkl — run ORB/SIFT indexer first."
+                "VLAD depends on sift_descriptors.pkl — run SIFT indexer first."
             )
         with open(sift_path, "rb") as f:
-            sift_data = pickle.load(f)["sift"]
+            sift_data = pickle.load(f)
 
         ids = [int(k) for k in sorted(metadata, key=lambda x: int(x))]
         rng = np.random.default_rng(42)
@@ -121,11 +109,10 @@ class VLADIndexer:
             "pca": pca,
             "vlad_matrix": reduced,
             "row_to_id": ids,
-            "id_to_row": {img_id: row for row, img_id in enumerate(ids)},
         }
         with open(self._path, "wb") as f:
             pickle.dump(payload, f)
         print(f"VLAD index: {len(ids)} vectors → {self._path}")
 
-    def already_built(self) -> bool:
+    def already_built(self):
         return os.path.exists(self._path)

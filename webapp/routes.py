@@ -1,9 +1,10 @@
 import json
 import os
 import uuid
-from typing import Optional
 
-from flask import Blueprint, current_app, jsonify, render_template, request, url_for
+import cv2
+import numpy as np
+from flask import Blueprint, current_app, render_template, request, url_for, send_from_directory
 
 import config
 from retrieval.fusion import FusionRetriever
@@ -13,16 +14,42 @@ bp = Blueprint("main", __name__)
 ALLOWED_EXT = {"png", "jpg", "jpeg", "webp", "bmp"}
 
 
-def _allowed(filename: str) -> bool:
+def _allowed(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXT
 
 
-def _parse_region(raw: str) -> Optional[tuple]:
+def _dhash(path, size=8):
+    """Perceptual difference hash. Returns 64-bit boolean array or None."""
+    try:
+        img = cv2.imread(path, cv2.IMREAD_GRAYSCALE)
+        if img is None:
+            return None
+        img = cv2.resize(img, (size + 1, size), interpolation=cv2.INTER_AREA)
+        return (img[:, 1:] > img[:, :-1]).flatten()
+    except Exception:
+        return None
+
+
+def _filter_self_matches(results, query_path, threshold=5):
+    """Drop results whose dHash is within `threshold` bits of the query's dHash."""
+    q_hash = _dhash(query_path)
+    if q_hash is None:
+        return results
+    out = []
+    for r in results:
+        db_path = os.path.join(config.BASE_DIR, r.path)
+        r_hash = _dhash(db_path)
+        if r_hash is not None and int(np.sum(q_hash != r_hash)) <= threshold:
+            continue
+        out.append(r)
+    return out
+
+
+def _parse_region(raw):
     if not raw:
         return None
     try:
-        parts = json.loads(raw)
-        x1, y1, x2, y2 = int(parts[0]), int(parts[1]), int(parts[2]), int(parts[3])
+        x1, y1, x2, y2 = (int(v) for v in json.loads(raw))
         if x2 > x1 and y2 > y1:
             return (x1, y1, x2, y2)
     except Exception:
@@ -54,14 +81,16 @@ def search():
     save_path = os.path.join(config.UPLOAD_FOLDER, fname)
     file.save(save_path)
 
-    method      = request.form.get("method", "color_global")
-    top_k       = min(50, max(1, int(request.form.get("top_k", config.TOP_K))))
-    region_raw  = request.form.get("region", "")
-    region      = _parse_region(region_raw)
+    method = request.form.get("method", "color_global")
+    top_k = min(50, max(1, int(request.form.get("top_k", config.TOP_K))))
+    region = _parse_region(request.form.get("region", ""))
     fusion_methods = request.form.getlist("fusion_methods")
 
-    # pick retriever
-    if method == "fusion" and fusion_methods:
+    # A drawn region implies region-based search, regardless of dropdown
+    if region is not None and "region_sift" in retrievers:
+        retriever = retrievers["region_sift"]
+        method = "region_sift"
+    elif method == "fusion" and fusion_methods:
         sub = [retrievers[m] for m in fusion_methods if m in retrievers]
         if not sub:
             return render_template("index.html", methods=list(retrievers.keys()),
@@ -73,24 +102,11 @@ def search():
         return render_template("index.html", methods=list(retrievers.keys()),
                                error=f"Method '{method}' not available.")
 
-    results = retriever.query(save_path, top_k=top_k, region=region)
-
-    # cluster context
-    cluster_payload = None
-    metadata = None
-    cluster_members_imgs = []
-    query_cluster_id = results[0].cluster_id if results else -1
-
-    try:
-        import pickle
-        with open(os.path.join(config.INDEX_DIR, "clusters_kmeans.pkl"), "rb") as f:
-            cluster_payload = pickle.load(f)
-        with open(config.METADATA_PATH) as f:
-            metadata = json.load(f)
-        members = cluster_payload["cluster_members"].get(query_cluster_id, [])[:6]
-        cluster_members_imgs = [metadata[str(m)]["path"] for m in members]
-    except Exception:
-        pass
+    # Fetch extra so we can drop self-matches and still return top_k
+    results = retriever.query(save_path, top_k=top_k + 5, region=region)
+    results = _filter_self_matches(results, save_path)[:top_k]
+    for new_rank, r in enumerate(results):
+        r.rank = new_rank
 
     return render_template(
         "results.html",
@@ -99,55 +115,10 @@ def search():
         top_k=top_k,
         region=region,
         query_img_url=url_for("main.serve_uploaded", filename=fname),
-        query_cluster_id=query_cluster_id,
-        cluster_members_imgs=cluster_members_imgs,
         methods=list(retrievers.keys()),
     )
 
 
-@bp.route("/api/search", methods=["POST"])
-def api_search():
-    retrievers = current_app.config["RETRIEVERS"]
-    data = request.get_json(force=True)
-    # expects: {method, img_path, top_k, region}
-    method = data.get("method", "color_global")
-    img_path = data.get("img_path")
-    top_k = int(data.get("top_k", config.TOP_K))
-    region = data.get("region")
-    if region:
-        region = tuple(region)
-
-    if method not in retrievers:
-        return jsonify({"error": f"Method '{method}' not available"}), 400
-
-    results = retrievers[method].query(img_path, top_k=top_k, region=region)
-    return jsonify([
-        {"img_id": r.img_id, "score": r.score, "path": r.path,
-         "cluster_id": r.cluster_id, "rank": r.rank}
-        for r in results
-    ])
-
-
-@bp.route("/api/clusters")
-def api_clusters():
-    try:
-        import pickle
-        with open(os.path.join(config.INDEX_DIR, "clusters_kmeans.pkl"), "rb") as f:
-            cp = pickle.load(f)
-        with open(config.METADATA_PATH) as f:
-            meta = json.load(f)
-        out = {}
-        for c_id, rep_id in cp["cluster_representatives"].items():
-            out[str(c_id)] = {
-                "representative": meta[str(rep_id)]["path"],
-                "count": len(cp["cluster_members"].get(c_id, [])),
-            }
-        return jsonify(out)
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-
 @bp.route("/uploads/<filename>")
 def serve_uploaded(filename):
-    from flask import send_from_directory
     return send_from_directory(config.UPLOAD_FOLDER, filename)

@@ -17,7 +17,7 @@ import config
 IMG_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 
 
-def preprocess_image(src: str, dst: str, size=config.IMG_SIZE) -> bool:
+def preprocess_image(src, dst, size=config.IMG_SIZE):
     try:
         with Image.open(src) as img:
             img = img.convert("RGB")
@@ -30,7 +30,7 @@ def preprocess_image(src: str, dst: str, size=config.IMG_SIZE) -> bool:
         return False
 
 
-def build_metadata(raw_dir: str, processed_dir: str, out_path: str) -> dict:
+def build_metadata(raw_dir, processed_dir, out_path):
     paths = sorted(
         p for p in Path(raw_dir).rglob("*") if p.suffix.lower() in IMG_EXTS
     )
@@ -44,12 +44,7 @@ def build_metadata(raw_dir: str, processed_dir: str, out_path: str) -> dict:
         dst_jpg = os.path.splitext(dst)[0] + ".jpg"
 
         if preprocess_image(str(src), dst_jpg):
-            label = src.parent.name if src.parent.name != Path(raw_dir).name else ""
-            metadata[str(img_id)] = {
-                "path": os.path.relpath(dst_jpg, config.BASE_DIR),
-                "filename": os.path.basename(dst_jpg),
-                "label": label,
-            }
+            metadata[str(img_id)] = {"path": os.path.relpath(dst_jpg, config.BASE_DIR)}
             img_id += 1
 
     with open(out_path, "w") as f:

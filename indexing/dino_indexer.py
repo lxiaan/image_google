@@ -1,4 +1,3 @@
-import json
 import os
 import pickle
 
@@ -29,23 +28,17 @@ class DINOv2Indexer:
         self.model = self.model.to(self.device)
         self.model.eval()
 
-    def extract_batch(self, img_paths: list) -> np.ndarray:
+    def extract_batch(self, img_paths):
         self._load_model()
-        images = []
-        for p in img_paths:
-            try:
-                images.append(Image.open(p).convert("RGB"))
-            except Exception:
-                images.append(Image.new("RGB", config.CROP_SIZE))
+        images = [Image.open(p).convert("RGB") for p in img_paths]
         inputs = self.processor(images=images, return_tensors="pt").to(self.device)
         with torch.no_grad():
             outputs = self.model(**inputs)
-            # CLS token
-            emb = outputs.last_hidden_state[:, 0, :]
+            emb = outputs.last_hidden_state[:, 0, :]  # CLS token
             emb = torch.nn.functional.normalize(emb, p=2, dim=1)
         return emb.cpu().numpy().astype(np.float32)
 
-    def build(self, metadata: dict) -> None:
+    def build(self, metadata):
         os.makedirs(config.INDEX_DIR, exist_ok=True)
         ids   = [int(k) for k in sorted(metadata, key=lambda x: int(x))]
         paths = [os.path.join(config.BASE_DIR, metadata[str(i)]["path"]) for i in ids]
@@ -53,35 +46,20 @@ class DINOv2Indexer:
         all_embs = []
         bs = config.DINO_BATCH
         for start in tqdm(range(0, len(paths), bs), desc="DINOv2 embeddings"):
-            batch_paths = paths[start : start + bs]
-            embs = self.extract_batch(batch_paths)
+            embs = self.extract_batch(paths[start : start + bs])
             all_embs.append(embs)
 
         embeddings = np.vstack(all_embs).astype(np.float32)
-        # L2-normalize for cosine similarity via inner product
         faiss.normalize_L2(embeddings)
 
-        n, d = embeddings.shape
-        if n < 10_000:
-            index = faiss.IndexFlatIP(d)
-        else:
-            quantizer = faiss.IndexFlatIP(d)
-            index = faiss.IndexIVFFlat(quantizer, d, config.FAISS_NLIST, faiss.METRIC_INNER_PRODUCT)
-            index.train(embeddings)
-            index.nprobe = config.FAISS_NPROBE
-
+        index = faiss.IndexFlatIP(embeddings.shape[1])
         index.add(embeddings)
         faiss.write_index(index, self._index_path)
 
-        meta = {
-            "row_to_id": ids,
-            "id_to_row": {img_id: row for row, img_id in enumerate(ids)},
-            "embeddings": embeddings,
-        }
         with open(self._meta_path, "wb") as f:
-            pickle.dump(meta, f)
+            pickle.dump({"row_to_id": ids, "embeddings": embeddings}, f)
 
-        print(f"DINOv2 index: {n} vectors → {self._index_path}")
+        print(f"DINOv2 index: {len(ids)} vectors → {self._index_path}")
 
-    def already_built(self) -> bool:
+    def already_built(self):
         return os.path.exists(self._index_path) and os.path.exists(self._meta_path)

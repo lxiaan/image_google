@@ -32,7 +32,7 @@ def _progress_hook(count, block_size, total_size):
         print(f"\r  {pct}%", end="", flush=True)
 
 
-def download(dataset: str, dest_dir: str) -> None:
+def download(dataset, dest_dir):
     info = DATASETS[dataset]
     os.makedirs(dest_dir, exist_ok=True)
     archive_path = os.path.join(dest_dir, info["filename"])
